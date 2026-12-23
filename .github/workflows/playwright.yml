@@ -54,7 +54,8 @@ jobs:
           path: playwright-report/
           retention-days: 30
 
-      # BƯỚC MỚI THÊM: Gửi thông báo kết quả test về Slack
+      # Gửi thông báo kết quả test về Slack
+
       - name: Send Slack Notification
         # Luôn chạy bước này dù các bước phía trước (như chạy test) bị Pass hay Fail.
         # Nếu để if: failure() thì chỉ gửi khi test thất bại.
@@ -71,7 +72,6 @@ jobs:
             {
               "text": "🎯 *Playwright Tests* - Status: *${{ job.status }}*\n• Repo: `${{ github.repository }}`\n• Branch: `${{ github.ref_name }}`\n• Event: `${{ github.event_name }}`\n• Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
             }
-            # Giải thích các biến ngữ cảnh của GitHub:
             # - ${{ job.status }}           : Trạng thái job (success / failure / cancelled)
             # - ${{ github.repository }}    : Tên repo (thanhduy0403/CI-CD-Playwright)
             # - ${{ github.ref_name }}      : Tên nhánh đang chạy (main, feature/...)
