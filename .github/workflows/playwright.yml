@@ -8,8 +8,21 @@ on:
   schedule:
     - cron: "5 3 * * *" # 10:05 sáng giờ Việt Nam
   workflow_dispatch:
+    inputs:
+      suite:
+        description: "Chọn bộ test để chạy"
+        required: true
+        default: "regression"
+        type: choice
+        options:
+          - smoke
+          - regression
+          - all
 
-  # Cấp quyền cho workflow được ghi lên nhánh gh-pages
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
@@ -41,7 +54,15 @@ jobs:
 
       - name: Run Playwright tests
         run: |
-          if [ "${{ github.event_name }}" = "pull_request" ] || [ "${{ github.event_name }}" = "push" ]; then
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            if [ "${{ inputs.suite }}" = "smoke" ]; then
+              npm run test:smoke
+            elif [ "${{ inputs.suite }}" = "regression" ]; then
+              npm run test:regression
+            else
+              npm run test
+            fi
+          elif [ "${{ github.event_name }}" = "pull_request" ] || [ "${{ github.event_name }}" = "push" ]; then
             npm run test:smoke
           else
             npm run test:regression
@@ -61,17 +82,26 @@ jobs:
           retention-days: 30
           if-no-files-found: ignore
 
-          # Deploy báo cáo HTML lên GitHub Pages
-      - name: Deploy Playwright Report to GitHub Pages
-        #chỉ deploy khi ở nhánh main dù pass hay fail vẫn deploy để xem báo cáo
+      # Deploy báo cáo riêng cho từng lần chạy: reports/<run_number>/
+      - name: Deploy Run Report to GitHub Pages
+        if: always()
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./playwright-report
+          publish_branch: gh-pages
+          destination_dir: reports/${{ github.run_number }}
+          keep_files: true
+
+      # Deploy báo cáo mới nhất lên root (chỉ khi chạy trên main)
+      - name: Deploy Latest Report to GitHub Pages Root
         if: always() && github.ref == 'refs/heads/main'
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          #Lấy thư mục báo cáo Playwright tạo ra sau khi chạy test.
           publish_dir: ./playwright-report
-          #Action sẽ tự tạo nhánh gh-pages (nếu chưa có) và đẩy báo cáo lên đó.
           publish_branch: gh-pages
+          keep_files: true
 
       # Gửi thông báo kết quả test về Slack
       - name: Send Slack Notification
@@ -80,7 +110,7 @@ jobs:
         with:
           payload: |
             {
-              "text": "🎯 *Playwright Tests* - Status: *${{ job.status }}*\n• Repo: `${{ github.repository }}`\n• Branch: `${{ github.head_ref || github.ref_name }}`\n• Event: `${{ github.event_name }}`\n• Report: https://thanhduy0403.github.io/CI-CD-Playwright/\n• Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+              "text": "🎯 *Playwright Tests* - Status: *${{ job.status }}*\n• Repo: `${{ github.repository }}`\n• Branch: `${{ github.head_ref || github.ref_name }}`\n• Event: `${{ github.event_name }}`\n• Report (run này): https://thanhduy0403.github.io/CI-CD-Playwright/reports/${{ github.run_number }}/\n• Report (mới nhất main): https://thanhduy0403.github.io/CI-CD-Playwright/\n• Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
             }
         env:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
