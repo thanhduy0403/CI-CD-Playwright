@@ -80,7 +80,7 @@ jobs:
         with:
           payload: |
             {
-              "text": "🎯 *Playwright Tests* - Status: *${{ job.status }}*\n• Repo: `${{ github.repository }}`\n• Branch: `${{ github.head_ref || github.ref_name }}`\n• Event: `${{ github.event_name }}`\n• Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+              "text": "🎯 *Playwright Tests* - Status: *${{ job.status }}*\n• Repo: `${{ github.repository }}`\n• Branch: `${{ github.head_ref || github.ref_name }}`\n• Event: `${{ github.event_name }}`\n• Report: https://thanhduy0403.github.io/CI-CD-Playwright/\n• Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
             }
         env:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
