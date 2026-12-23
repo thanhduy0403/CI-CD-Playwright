@@ -55,38 +55,13 @@ jobs:
           retention-days: 30
 
       # Gửi thông báo kết quả test về Slack
-
       - name: Send Slack Notification
-        # Luôn chạy bước này dù các bước phía trước (như chạy test) bị Pass hay Fail.
-        # Nếu để if: failure() thì chỉ gửi khi test thất bại.
         if: always()
-
-        # Sử dụng action chính thức của Slack trên GitHub Marketplace (phiên bản 1.27.0)
         uses: slackapi/slack-github-action@v1.27.0
-
-        # Truyền dữ liệu đầu vào cho action Slack
         with:
-          # Nội dung tin nhắn gửi lên Slack phải là chuỗi JSON hợp lệ.
-          # Dấu | (block scalar) giúp giữ nguyên định dạng nhiều dòng và xuống dòng bằng \n.
           payload: |
             {
-              "text": "🎯 *Playwright Tests* - Status: *${{ job.status }}*\n• Repo: `${{ github.repository }}`\n• Branch: `${{ github.ref_name }}`\n• Event: `${{ github.event_name }}`\n• Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+              "text": "🎯 *Playwright Tests* - Status: *${{ job.status }}*\n• Repo: `${{ github.repository }}`\n• Branch: `${{ github.head_ref || github.ref_name }}`\n• Event: `${{ github.event_name }}`\n• Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
             }
-            # - ${{ job.status }}           : Trạng thái job (success / failure / cancelled)
-            # - ${{ github.repository }}    : Tên repo (thanhduy0403/CI-CD-Playwright)
-            # - ${{ github.ref_name }}      : Tên nhánh đang chạy (main, feature/...)
-            # - ${{ github.event_name }}    : Sự kiện kích hoạt (push, pull_request, schedule, workflow_dispatch)
-            # - ${{ github.server_url }}    : https://github.com
-            # - ${{ github.run_id }}        : ID của lần chạy workflow hiện tại
-            #
-            # Định dạng Slack Markdown:
-            # - *chữ đậm*      -> in đậm
-            # - `code`         -> chữ nền xám dạng code
-            # - \n             -> xuống dòng (bắt buộc phải viết \n trong chuỗi JSON)
-
-        # Truyền biến môi trường lấy từ GitHub Secrets vào bước này
         env:
-          # Tên biến SLACK_WEBHOOK_URL là action yêu cầu.
-          # Giá trị được lấy từ Secret đã tạo trên GitHub:
-          # Settings -> Secrets and variables -> Actions -> SLACK_WEBHOOK_URL
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
