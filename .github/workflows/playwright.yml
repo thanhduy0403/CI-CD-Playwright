@@ -9,6 +9,10 @@ on:
     - cron: "5 3 * * *" # 10:05 sáng giờ Việt Nam
   workflow_dispatch:
 
+  # Cấp quyền cho workflow được ghi lên nhánh gh-pages
+permissions:
+  contents: write
+
 jobs:
   test:
     timeout-minutes: 60
@@ -50,9 +54,24 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: playwright-report
-          path: playwright-report/
+          name: playwright-artifacts
+          path: |
+            playwright-report/
+            test-results/
           retention-days: 30
+          if-no-files-found: ignore
+
+          # Deploy báo cáo HTML lên GitHub Pages
+      - name: Deploy Playwright Report to GitHub Pages
+        #chỉ deploy khi ở nhánh main dù pass hay fail vẫn deploy để xem báo cáo
+        if: always() && github.ref == 'refs/heads/main'
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          #Lấy thư mục báo cáo Playwright tạo ra sau khi chạy test.
+          publish_dir: ./playwright-report
+          #Action sẽ tự tạo nhánh gh-pages (nếu chưa có) và đẩy báo cáo lên đó.
+          publish_branch: gh-pages
 
       # Gửi thông báo kết quả test về Slack
       - name: Send Slack Notification
